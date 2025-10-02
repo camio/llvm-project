@@ -1314,6 +1314,11 @@ void CodeGenFunction::EmitCtorPrologue(const CXXConstructorDecl *CD,
 
   CXXThisValue = OldThis;
 
+  // Initialize vtable pointers for this class and all of its bases.
+  // This happens after base class initialization but before member
+  // initialization, so that members can safely call virtual functions
+  // in their constructors.
+  // See docs/VTablePointerInitialization.rst for detailed documentation.
   InitializeVTablePointers(ClassDecl);
 
   // And finally, initialize class members.
@@ -2449,6 +2454,12 @@ void CodeGenFunction::PushDestructorCleanup(QualType T, Address Addr) {
   PushDestructorCleanup(D, T, Addr);
 }
 
+/// Initialize a single vtable pointer.
+///
+/// This function emits the LLVM IR to store a vtable pointer into the
+/// appropriate location in the object being constructed or destructed.
+/// It handles computing the correct vtable address point and the correct
+/// storage location, including offsets for base classes and virtual bases.
 void CodeGenFunction::InitializeVTablePointer(const VPtr &Vptr) {
   // Compute the address point.
   llvm::Value *VTableAddressPoint =
@@ -2568,6 +2579,19 @@ void CodeGenFunction::getVTablePointers(BaseSubobject Base,
   }
 }
 
+/// Initialize the vtable pointers for the given class and all of its bases.
+///
+/// This function is called during constructor emission after base class
+/// initialization but before member initialization. This ordering is critical
+/// to ensure that:
+/// 1. Base classes are fully constructed before we set the derived class vtable
+/// 2. Members can safely call virtual functions in their constructors
+///
+/// In some cases (e.g., when a base class constructor argument calls a virtual
+/// function), the vtable pointer may be set earlier and then reset here to the
+/// correct derived class vtable.
+///
+/// See docs/VTablePointerInitialization.rst for detailed documentation.
 void CodeGenFunction::InitializeVTablePointers(const CXXRecordDecl *RD) {
   // Ignore classes without a vtable.
   if (!RD->isDynamicClass())
