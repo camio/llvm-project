@@ -89,6 +89,7 @@ Design Documents
    ItaniumMangleAbiTags
    HardwareAssistedAddressSanitizerDesign.rst
    ConstantInterpreter
+   VTablePointerInitialization
 
 
 Indices and tables
