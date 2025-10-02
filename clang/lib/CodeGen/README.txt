@@ -2,6 +2,13 @@ IRgen optimization opportunities.
 
 //===---------------------------------------------------------------------===//
 
+Documentation:
+
+For information about where vtable pointers are set during object construction,
+see docs/VTablePointerInitialization.rst
+
+//===---------------------------------------------------------------------===//
+
 The common pattern of
 --
 short x; // or char, etc
